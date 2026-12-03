@@ -2,10 +2,9 @@ package api
 
 import (
 	"context"
-	"encoding/json"
+	"encoding/json/v2"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"time"
@@ -71,16 +70,9 @@ func CheckServer(addr address.InputAddress) tea.Msg {
 		}
 	}
 
-	// Read and parse the JSON response
-	body, err := io.ReadAll(res.Body)
-	if err != nil {
-		return utils.ErrMsg{Err: err, HTTPStatusCode: res.StatusCode}
-	}
-
-	// Parse the JSON response into the defined struct
+	// Stream-decode the JSON response
 	var data VoterInfoResponse
-	err = json.Unmarshal(body, &data)
-	if err != nil {
+	if err := json.UnmarshalRead(res.Body, &data); err != nil {
 		return utils.ErrMsg{Err: err, HTTPStatusCode: res.StatusCode}
 	}
 
