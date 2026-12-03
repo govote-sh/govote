@@ -5,6 +5,10 @@ permissions:
 
 on:
   pull_request:
+  # Base images float, so catch upstream breakage between PRs
+  schedule:
+    - cron: "0 14 * * 1"
+  workflow_dispatch:
 
 jobs:
   docker-build:
