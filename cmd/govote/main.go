@@ -17,12 +17,25 @@ import (
 	"charm.land/wish/v2/logging"
 	"github.com/govote-sh/govote/internal/secrets"
 	"github.com/govote-sh/govote/internal/tui"
+	gossh "golang.org/x/crypto/ssh"
 )
 
 const (
 	host = "0.0.0.0"
 	port = "23234"
 )
+
+// withSecureKex drops x/crypto's insecure default KEX (diffie-hellman-group14-sha1).
+func withSecureKex() ssh.Option {
+	return func(s *ssh.Server) error {
+		s.ServerConfigCallback = func(ssh.Context) *gossh.ServerConfig {
+			cfg := &gossh.ServerConfig{}
+			cfg.KeyExchanges = gossh.SupportedAlgorithms().KeyExchanges
+			return cfg
+		}
+		return nil
+	}
+}
 
 func main() {
 	// Configure log level from environment variable, default to INFO
@@ -56,6 +69,7 @@ func main() {
 		),
 		wish.WithIdleTimeout(8*time.Minute),
 		wish.WithMaxTimeout(60*time.Minute),
+		withSecureKex(),
 	)
 	if err != nil {
 		log.Fatal("Failed to create SSH server", "error", err, "host", host, "port", port)
